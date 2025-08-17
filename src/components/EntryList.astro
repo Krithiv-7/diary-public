@@ -1,0 +1,13 @@
+---
+import type { CollectionEntry } from 'astro:content';
+const { entries } = Astro.props as { entries: CollectionEntry<'diary'>[] };
+---
+<ul class="list-none m-0 p-0">
+  {entries.map((e, i) => (
+    <li class="card mb-3 animate-fade-up" style={`animation-delay:${Math.min(i*40, 240)}ms`}>
+      <a class="block font-semibold hover:underline break-words" href={`/${e.slug}/`}>{e.data.title}</a>
+      <div class="muted text-sm">{new Date(e.data.date).toLocaleDateString(undefined, { year:'numeric', month:'long', day:'numeric' })}</div>
+      {e.data.summary && <p class="mt-2">{e.data.summary}</p>}
+    </li>
+  ))}
+</ul>

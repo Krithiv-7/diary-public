@@ -1,0 +1,13 @@
+---
+import Base from '@layouts/BaseLayout.astro';
+import CalendarMonth from '@components/CalendarMonth.astro';
+import { getCollection } from 'astro:content';
+
+const entries = (await getCollection('diary', e => !e.data.draft)).sort((a,b)=> +new Date(a.data.date) - +new Date(b.data.date));
+const now = new Date();
+const year = now.getFullYear();
+const month = now.getMonth() + 1;
+---
+<Base title="Calendar" description="Calendar view of entries">
+  <CalendarMonth year={year} month={month} entries={entries} />
+</Base>

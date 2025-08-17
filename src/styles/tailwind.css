@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Light theme (default) */
+  :root {
+    --bg: #f8fafc;         /* slate-50 */
+    --fg: #0f172a;         /* slate-900 */
+    --muted: #475569;      /* slate-600 */
+    --card: #ffffff;       /* white */
+    --brand: #2563eb;      /* blue-600 */
+  --border: #e2e8f0;     /* slate-200 */
+  }
+  /* Dark theme */
+  [data-theme="dark"], .dark {
+    --bg: #0b0d12;
+    --fg: #e6edf3;
+    --muted: #9da7b3;
+    --card: #121621;
+    --brand: #7aa2f7;
+  --border: #1d2433;
+  }
+  /* Fallback to system when no explicit data-theme is set */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+      --bg: #0b0d12;
+      --fg: #e6edf3;
+      --muted: #9da7b3;
+      --card: #121621;
+      --brand: #7aa2f7;
+    }
+  }
+  html, body { height:100%; }
+  body { background: var(--bg); color: var(--fg); }
+  a { color: var(--brand); }
+  img, video, iframe { max-width: 100%; height: auto; }
+  pre { overflow-x: auto; }
+}
+
+@layer components {
+  .card { @apply rounded-xl border bg-[var(--card)] p-4; border-color: var(--border); }
+  .muted { color: var(--muted); }
+  .container-narrow { @apply max-w-[880px] mx-auto; }
+}
+
+@layer utilities {
+  @keyframes fade-in {
+    from { opacity: 0 }
+    to { opacity: 1 }
+  }
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .animate-fade-in { animation: fade-in 260ms ease-out both; }
+  .animate-fade-up { animation: fade-up 320ms ease-out both; }
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-fade-up { animation: none !important; }
+}

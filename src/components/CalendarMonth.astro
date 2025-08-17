@@ -1,0 +1,83 @@
+---
+import type { CollectionEntry } from 'astro:content';
+const { year, month, entries } = Astro.props as { year: number; month: number; entries: CollectionEntry<'diary'>[] };
+
+const daysInMonth = new Date(year, month, 0).getDate();
+const firstDay = new Date(year, month - 1, 1).getDay(); // 0-6
+const byDay: Record<number, CollectionEntry<'diary'>[]> = {};
+for (const e of entries) {
+  const d = new Date(e.data.date);
+  if (d.getFullYear() === year && d.getMonth() + 1 === month) {
+    const day = d.getDate();
+    byDay[day] = byDay[day] || [];
+    byDay[day].push(e);
+  }
+}
+const weeks: Array<Array<{ day?: number; items?: CollectionEntry<'diary'>[] }>> = [];
+let current: Array<{ day?: number; items?: CollectionEntry<'diary'>[] }> = [];
+for (let i = 0; i < firstDay; i++) current.push({});
+for (let day = 1; day <= daysInMonth; day++) {
+  current.push({ day, items: byDay[day] });
+  if (current.length === 7) { weeks.push(current); current = []; }
+}
+if (current.length) { while (current.length < 7) current.push({}); weeks.push(current); }
+
+// navigation targets limited to months that have entries
+const monthsSet = new Set<string>();
+for (const e of entries) {
+  const d = new Date(e.data.date);
+  const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  monthsSet.add(key);
+}
+const monthsArr = Array.from(monthsSet).sort((a, b) => a.localeCompare(b));
+const curKey = `${year}-${String(month).padStart(2, '0')}`;
+const idx = monthsArr.indexOf(curKey);
+const prevKey = idx > 0 ? monthsArr[idx - 1] : undefined;
+const nextKey = idx >= 0 && idx < monthsArr.length - 1 ? monthsArr[idx + 1] : undefined;
+const [prevY, prevM] = prevKey ? prevKey.split('-') : [] as any;
+const [nextY, nextM] = nextKey ? nextKey.split('-') : [] as any;
+---
+<div class="rounded-xl border border-[color:var(--border)] bg-[var(--card)] overflow-hidden animate-fade-in">
+  <div class="px-3 py-2 border-b border-[color:var(--border)] font-semibold text-sm flex items-center justify-between">
+    {prevKey ? (
+      <a href={`/calendar/${prevY}/${prevM}`} class="p-1.5 rounded-md text-[color:var(--muted)] hover:text-[color:var(--fg)] hover:ring-1 hover:ring-[color:var(--border)] transition-colors" aria-label="Previous month" title="Previous month">
+        <i class="fa-solid fa-chevron-left"></i>
+        <span class="sr-only">Previous month</span>
+      </a>
+    ) : (
+      <span class="p-1.5 rounded-md text-[color:var(--muted)] opacity-40 cursor-not-allowed" aria-hidden="true">
+        <i class="fa-solid fa-chevron-left"></i>
+      </span>
+    )}
+    <div>{new Date(year, month - 1).toLocaleString(undefined,{ month:'long', year:'numeric'})}</div>
+    {nextKey ? (
+      <a href={`/calendar/${nextY}/${nextM}`} class="p-1.5 rounded-md text-[color:var(--muted)] hover:text-[color:var(--fg)] hover:ring-1 hover:ring-[color:var(--border)] transition-colors" aria-label="Next month" title="Next month">
+        <i class="fa-solid fa-chevron-right"></i>
+        <span class="sr-only">Next month</span>
+      </a>
+    ) : (
+      <span class="p-1.5 rounded-md text-[color:var(--muted)] opacity-40 cursor-not-allowed" aria-hidden="true">
+        <i class="fa-solid fa-chevron-right"></i>
+      </span>
+    )}
+  </div>
+  <div class="overflow-x-auto">
+    <div class="grid grid-cols-7 min-w-[560px] sm:min-w-0">
+  {['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d => (<div class="text-center text-xs text-[color:var(--muted)] px-2 py-1 border-b border-[color:var(--border)]">{d}</div>))}
+  {weeks.flat().map((cell, idx) => (
+  <div class={`min-h-[72px] sm:min-h-[90px] p-1.5 border-b border-r border-[color:var(--border)] ${((idx+1)%7===0)?'border-r-0':''} ${cell.day ? '' : 'bg-[var(--bg)]'} animate-fade-in`} style={`animation-delay:${Math.min(idx*12, 240)}ms`}>
+        {cell.day && (
+          <div>
+            <div class="font-semibold text-[0.85rem] text-[color:var(--muted)]">{cell.day}</div>
+    <ul class="mt-1 ml-4 list-disc">
+              {cell.items?.map(e => (
+        <li class="text-xs"><a class="hover:underline" href={`/${e.slug}/`}>{e.data.title}</a></li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    ))}
+    </div>
+  </div>
+</div>

@@ -1,0 +1,10 @@
+---
+import Base from '@layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+import EntryList from '@components/EntryList.astro';
+const entries = (await getCollection('diary', e => !e.data.draft)).sort((a,b)=> +new Date(b.data.date) - +new Date(a.data.date));
+---
+<Base title="All Entries" description="Full list of diary entries">
+  <h1 class="text-2xl font-semibold mb-3">All Entries</h1>
+  <EntryList entries={entries} />
+</Base>

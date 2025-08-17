@@ -1,0 +1,137 @@
+---
+import '../styles/tailwind.css';
+// SEO props for static pages
+const {
+  title = 'Diary',
+  description = 'A simple public diary',
+  image, // absolute or relative URL
+  canonical, // absolute or relative URL; defaults to current route
+  noindex = false,
+  type = 'website', // Open Graph type
+} = Astro.props as {
+  title?: string;
+  description?: string;
+  image?: string;
+  canonical?: string;
+  noindex?: boolean;
+  type?: 'website' | 'article' | 'profile' | string;
+};
+
+// Compute absolute canonical URL if site is configured; otherwise fallback to path
+const site = (Astro.site as any)?.toString ? (Astro.site as any).toString() : (Astro.site as any) || '';
+const currentPath = Astro.url?.pathname || '/';
+function toAbsolute(u?: string) {
+  if (!u) return undefined;
+  try {
+    if (/^https?:\/\//i.test(u)) return u;
+    return site ? new URL(u, site).toString() : u;
+  } catch { return u; }
+}
+const canonicalUrl = toAbsolute(canonical) || (site ? new URL(currentPath, site).toString() : currentPath);
+const imageUrl = toAbsolute(image);
+const twitterCard = imageUrl ? 'summary_large_image' : 'summary';
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+  <link rel="canonical" href={canonicalUrl} />
+  {noindex && <meta name="robots" content="noindex, nofollow" />}
+  <!-- Open Graph -->
+  <meta property="og:type" content={type} />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={canonicalUrl} />
+  {imageUrl && <meta property="og:image" content={imageUrl} />}
+  <!-- Twitter -->
+  <meta name="twitter:card" content={twitterCard} />
+  <meta name="twitter:title" content={title} />
+  <meta name="twitter:description" content={description} />
+  {imageUrl && <meta name="twitter:image" content={imageUrl} />}
+    <link rel="icon" href="/favicon.svg" />
+  <!-- Font Awesome for header icons -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet" />
+    <!-- Theme init: set theme before paint to avoid flash -->
+    <script is:inline>
+      (function() {
+        try {
+          const saved = localStorage.getItem('theme');
+          const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          const theme = saved === 'light' || saved === 'dark' ? saved : (prefersDark ? 'dark' : 'light');
+          const root = document.documentElement;
+          root.dataset.theme = theme;
+          root.classList.toggle('dark', theme === 'dark');
+        } catch {}
+      })();
+    </script>
+  </head>
+  <body class="bg-[var(--bg)] text-[var(--fg)] min-h-screen flex flex-col">
+  <header class="sticky top-0 z-50 border-b border-[color:var(--border)] backdrop-blur-md bg-[color:var(--bg)]">
+      <div class="w-full max-w-screen px-3 sm:px-5 py-3 grid grid-cols-3 items-center">
+  <nav class="flex items-center gap-3 sm:gap-4 justify-self-start">
+          <a href="/list" class="p-2 rounded-md text-[color:var(--muted)] hover:text-[color:var(--fg)] hover:ring-1 hover:ring-[color:var(--border)] transition-colors" aria-label="List" title="List">
+            <i class="fa-solid fa-list text-lg sm:text-xl"></i>
+            <span class="sr-only">List</span>
+          </a>
+          <a href="/calendar" class="p-2 rounded-md text-[color:var(--muted)] hover:text-[color:var(--fg)] hover:ring-1 hover:ring-[color:var(--border)] transition-colors" aria-label="Calendar" title="Calendar">
+            <i class="fa-solid fa-calendar-days text-lg sm:text-xl"></i>
+            <span class="sr-only">Calendar</span>
+          </a>
+        </nav>
+        <!-- centered site title -->
+        <a href="/" class="justify-self-center text-lg sm:text-xl font-semibold text-[color:var(--fg)] hover:text-[color:var(--brand)] transition-colors" aria-label="Site home">Diary</a>
+        <!-- theme toggle on right -->
+        <button id="theme-toggle" class="justify-self-end p-2 rounded-md text-[color:var(--muted)] hover:text-[color:var(--fg)] hover:ring-1 hover:ring-[color:var(--border)] transition-colors" aria-label="Toggle theme" title="Toggle theme">
+          <i class="fa-solid fa-moon text-lg sm:text-xl" data-icon-dark></i>
+          <i class="fa-solid fa-sun text-lg sm:text-xl hidden" data-icon-light></i>
+        </button>
+      </div>
+    </header>
+    <script is:inline>
+      (function() {
+        const root = document.documentElement;
+        const btn = document.getElementById('theme-toggle');
+        const iconDark = btn?.querySelector('[data-icon-dark]');
+        const iconLight = btn?.querySelector('[data-icon-light]');
+        function apply(theme) {
+          root.dataset.theme = theme;
+          root.classList.toggle('dark', theme === 'dark');
+          if (iconDark && iconLight) {
+            if (theme === 'dark') { iconDark.classList.remove('hidden'); iconLight.classList.add('hidden'); }
+            else { iconLight.classList.remove('hidden'); iconDark.classList.add('hidden'); }
+          }
+        }
+        try {
+          const saved = localStorage.getItem('theme');
+          if (!saved) {
+            // keep system preference in sync until user overrides
+            if (window.matchMedia) {
+              const mq = window.matchMedia('(prefers-color-scheme: dark)');
+              mq.addEventListener?.('change', (e) => { if (!localStorage.getItem('theme')) apply(e.matches ? 'dark' : 'light'); });
+            }
+          }
+        } catch {}
+        btn?.addEventListener('click', () => {
+          const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+          apply(next);
+          try { localStorage.setItem('theme', next); } catch {}
+        });
+        // sync icons on load
+        apply(root.dataset.theme || 'light');
+      })();
+    </script>
+  <main class="container-narrow p-4 sm:p-5 flex-1 w-full animate-fade-in">
+      <slot />
+    </main>
+    <footer class="muted text-center px-4 py-8">
+      Built with
+      <a class="hover:underline" href="https://astro.build" target="_blank" rel="noreferrer">Astro</a>
+      · with <span aria-hidden="true">❤️ By</span>
+      <strong>
+        <a class="hover:underline" href="https://krithiv.dev" target="_blank" rel="noreferrer">Krithiv</a>
+      </strong>
+    </footer>
+  </body>
+</html>

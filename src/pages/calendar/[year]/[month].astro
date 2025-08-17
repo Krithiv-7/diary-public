@@ -1,0 +1,27 @@
+---
+import Base from '@layouts/BaseLayout.astro';
+import CalendarMonth from '@components/CalendarMonth.astro';
+import { getCollection } from 'astro:content';
+export async function getStaticPaths() {
+  const entries = await getCollection('diary', (e) => !e.data.draft);
+  const keys = new Set<string>();
+  for (const e of entries) {
+    const d = new Date(e.data.date);
+    const y = d.getFullYear();
+    const m = d.getMonth() + 1;
+    keys.add(`${y}-${String(m).padStart(2, '0')}`);
+  }
+  return Array.from(keys).map((k) => {
+    const [y, m] = k.split('-');
+    return { params: { year: y, month: m } };
+  });
+}
+const { year, month } = Astro.params as { year: string; month: string };
+const y = parseInt(year, 10);
+const m = parseInt(month, 10);
+if (isNaN(y) || isNaN(m) || m < 1 || m > 12) throw new Error('Invalid date');
+const entries = await getCollection('diary', e => !e.data.draft);
+---
+<Base title={`Calendar ${y}-${String(m).padStart(2,'0')}`} description="Monthly calendar">
+  <CalendarMonth year={y} month={m} entries={entries} />
+</Base>

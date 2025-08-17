@@ -1,0 +1,25 @@
+---
+import Base from '@layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+export async function getStaticPaths() {
+  const all = await getCollection('diary', (e) => !e.data.draft);
+  return all.map((e) => ({ params: { slug: e.slug } }));
+}
+const all = await getCollection('diary');
+const { slug } = Astro.params as { slug: string };
+const entry = all.find(e => e.slug === slug);
+if (!entry) return Astro.redirect('/');
+const { Content } = await entry.render();
+---
+<Base title={entry.data.title} description={entry.data.summary ?? 'Diary entry'}>
+  <article class="card">
+    <h1 class="mt-0 text-3xl font-semibold">{entry.data.title}</h1>
+    <div class="muted">{new Date(entry.data.date).toLocaleDateString(undefined, { year:'numeric', month:'long', day:'numeric' })}</div>
+  <div class="mt-4 prose dark:prose-invert max-w-none">
+  <Content />
+    </div>
+    {entry.data.tags?.length ? (
+      <p class="mt-4 muted">Tags: {entry.data.tags.join(', ')}</p>
+    ) : null}
+  </article>
+</Base>

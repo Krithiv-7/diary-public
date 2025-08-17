@@ -1,0 +1,13 @@
+---
+import Base from '@layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+import EntryList from '@components/EntryList.astro';
+const entries = (await getCollection('diary', e => !e.data.draft)).sort((a,b)=> +new Date(b.data.date) - +new Date(a.data.date)).slice(0,5);
+---
+<Base title="Diary" description="Recent entries">
+  <div class="card mb-4">
+    <h1 class="m-0 mb-1 text-2xl font-semibold">Recent Entries</h1>
+    <p class="muted m-0">A few of the latest. See the <a class="hover:underline" href="/list">full list</a> or the <a class="hover:underline" href="/calendar">calendar</a>.</p>
+  </div>
+  <EntryList entries={entries} />
+</Base>
